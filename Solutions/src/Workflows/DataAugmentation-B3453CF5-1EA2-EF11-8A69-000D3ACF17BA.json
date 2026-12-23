@@ -1,0 +1,332 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedcommondataserviceforapps_8800f"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedoffice365_countrecords"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "失敗の通知先 (ya_CountRecordsNotifyTo)": {
+          "defaultValue": "-",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ya_CountRecordsNotifyTo",
+            "description": "失敗を知らせるメールの宛先。@ を含まない値なら送らない"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "number": {
+                  "title": "追加する件数",
+                  "type": "number",
+                  "x-ms-dynamically-added": true,
+                  "description": "1 から 5000 の整数",
+                  "x-ms-content-hint": "NUMBER"
+                },
+                "boolean": {
+                  "title": "実行する",
+                  "type": "boolean",
+                  "x-ms-dynamically-added": true,
+                  "description": "「いいえ」なら、行を追加せずに、いまの件数と追加した後の件数だけを表示する",
+                  "x-ms-content-hint": "BOOLEAN"
+                }
+              },
+              "required": [
+                "number",
+                "boolean"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "主な処理": {
+          "type": "Scope",
+          "runAfter": {},
+          "actions": {
+            "入力が正しいか": {
+              "type": "If",
+              "runAfter": {},
+              "actions": {},
+              "expression": {
+                "and": [
+                  {
+                    "greaterOrEquals": [
+                      "@triggerBody()['number']",
+                      1
+                    ]
+                  },
+                  {
+                    "lessOrEquals": [
+                      "@triggerBody()['number']",
+                      5000
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@mod(mul(triggerBody()['number'], 10), 10)",
+                      0
+                    ]
+                  }
+                ]
+              },
+              "else": {
+                "actions": {
+                  "入力の誤りで終了する": {
+                    "type": "Terminate",
+                    "inputs": {
+                      "runStatus": "Failed",
+                      "runError": {
+                        "code": "InvalidInput",
+                        "message": "「追加する件数」には 1 から 5000 の整数を入力してください。行は追加していません。"
+                      }
+                    },
+                    "runAfter": {}
+                  }
+                }
+              }
+            },
+            "いまの件数を数える": {
+              "type": "Workflow",
+              "inputs": {
+                "host": {
+                  "workflowReferenceName": "5c0e7b1a-3f42-4d86-9b57-e2a1c86d40f3"
+                },
+                "body": {
+                  "text": "ya_members",
+                  "text_1": "ya_member",
+                  "text_2": "ya_memberid"
+                }
+              },
+              "runAfter": {
+                "入力が正しいか": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "件数の確認": {
+              "type": "Compose",
+              "inputs": {
+                "いまの件数": "@body('いまの件数を数える')?['count']",
+                "件数の状態": "@body('いまの件数を数える')?['status']",
+                "追加する件数": "@triggerBody()['number']",
+                "追加した後の件数": "@add(int(body('いまの件数を数える')?['count']), int(triggerBody()['number']))",
+                "追加する": "@triggerBody()['boolean']"
+              },
+              "runAfter": {
+                "いまの件数を数える": [
+                  "Succeeded"
+                ]
+              }
+            },
+            "実行するか": {
+              "type": "If",
+              "expression": {
+                "and": [
+                  {
+                    "equals": [
+                      "@triggerBody()['boolean']",
+                      true
+                    ]
+                  },
+                  {
+                    "equals": [
+                      "@body('いまの件数を数える')?['status']",
+                      "ok"
+                    ]
+                  }
+                ]
+              },
+              "runAfter": {
+                "件数の確認": [
+                  "Succeeded"
+                ]
+              },
+              "else": {
+                "actions": {}
+              },
+              "actions": {
+                "もとにする行を一覧にする": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "ya_members",
+                      "$select": "ya_column01,ya_e",
+                      "$filter": "not startswith(ya_column01,'追加分:')",
+                      "$orderby": "createdon asc",
+                      "$top": 5000
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                },
+                "もとにする行があるか": {
+                  "type": "If",
+                  "expression": {
+                    "greater": [
+                      "@length(outputs('もとにする行を一覧にする')?['body/value'])",
+                      0
+                    ]
+                  },
+                  "runAfter": {
+                    "もとにする行を一覧にする": [
+                      "Succeeded"
+                    ]
+                  },
+                  "actions": {
+                    "追加する件数だけ繰り返す": {
+                      "type": "Foreach",
+                      "foreach": "@range(0, int(triggerBody()['number']))",
+                      "runAfter": {},
+                      "runtimeConfiguration": {
+                        "concurrency": {
+                          "repetitions": 20
+                        }
+                      },
+                      "actions": {
+                        "新しい行を追加する": {
+                          "type": "OpenApiConnection",
+                          "inputs": {
+                            "parameters": {
+                              "entityName": "ya_members",
+                              "item/ya_column01": "追加分:@{outputs('もとにする行を一覧にする')?['body/value'][mod(item(), length(outputs('もとにする行を一覧にする')?['body/value']))]?['ya_column01']}",
+                              "item/ya_e": "@outputs('もとにする行を一覧にする')?['body/value'][mod(item(), length(outputs('もとにする行を一覧にする')?['body/value']))]?['ya_e']",
+                              "item/ya_column14": "@rand(10000,99999)"
+                            },
+                            "host": {
+                              "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                              "operationId": "CreateRecord",
+                              "connectionName": "shared_commondataserviceforapps-1"
+                            },
+                            "authentication": "@parameters('$authentication')"
+                          },
+                          "runAfter": {}
+                        }
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "もとの行が無いので終了する": {
+                        "type": "Terminate",
+                        "inputs": {
+                          "runStatus": "Failed",
+                          "runError": {
+                            "code": "NoSourceRows",
+                            "message": "もとにする行がありません。先に Data/ya_members_6000.csv などを取り込んでください。"
+                          }
+                        },
+                        "runAfter": {}
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "失敗を知らせる": {
+          "type": "Scope",
+          "actions": {
+            "通知先があるか": {
+              "type": "If",
+              "expression": {
+                "contains": [
+                  "@parameters('失敗の通知先 (ya_CountRecordsNotifyTo)')",
+                  "@"
+                ]
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {}
+              },
+              "actions": {
+                "失敗をメールで知らせる": {
+                  "type": "OpenApiConnection",
+                  "runAfter": {},
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                      "operationId": "SendEmailV2",
+                      "connectionName": "shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@parameters('失敗の通知先 (ya_CountRecordsNotifyTo)')",
+                      "emailMessage/Subject": "フローが失敗しました: @{workflow()?['tags']?['flowDisplayName']}",
+                      "emailMessage/Body": "<p>フロー「@{workflow()?['tags']?['flowDisplayName']}」が失敗しました。</p><p><a href=\"@{concat('https://make.powerautomate.com/environments/', workflow()?['tags']?['environmentName'], '/flows/', workflow()?['name'], '/runs/', workflow()?['run']?['name'])}\">実行の履歴を開く</a></p>",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "主な処理": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        },
+        "失敗として終了する": {
+          "type": "Terminate",
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": {
+              "code": "MainScopeFailed",
+              "message": "主な処理が失敗しました。スコープ「主な処理」の中の、失敗したアクションを確認してください。"
+            }
+          },
+          "runAfter": {
+            "失敗を知らせる": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}

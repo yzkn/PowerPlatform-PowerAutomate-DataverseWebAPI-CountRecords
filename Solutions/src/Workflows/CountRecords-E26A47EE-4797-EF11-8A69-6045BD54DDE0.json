@@ -1,0 +1,853 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedcommondataserviceforapps_8800f"
+        },
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        }
+      },
+      "shared_webcontents_1": {
+        "runtimeSource": "invoker",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedwebcontents_86f83"
+        },
+        "api": {
+          "name": "shared_webcontents"
+        }
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedoffice365_countrecords"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "環境の URL (ya_CountRecordsEnvironmentUrl)": {
+          "defaultValue": "https://yourorg.crm7.dynamics.com",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ya_CountRecordsEnvironmentUrl",
+            "description": "Dataverse の環境の URL (末尾の / なし)"
+          }
+        },
+        "失敗の通知先 (ya_CountRecordsNotifyTo)": {
+          "defaultValue": "-",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ya_CountRecordsNotifyTo",
+            "description": "失敗を知らせるメールの宛先。@ を含まない値なら送らない"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "metadata": {
+            "operationMetadataId": "01f5b945-6000-464d-9e97-71d61ae833b2"
+          },
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {},
+              "required": []
+            }
+          }
+        }
+      },
+      "actions": {
+        "Dataverseコネクタ／5000件超_データ件数を初期化する": {
+          "runAfter": {
+            "Dataverseコネクタ／5000件超_ページ番号を初期化する": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "d3e9e53f-64f4-4fc5-88d7-d54705326a4c"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dataverseコネクタ／5000件超 データ件数",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "Dataverseコネクタ／5000件超_ページ番号を初期化する": {
+          "runAfter": {
+            "Dataverseコネクタ／5000件超_件数を初期化する": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "f17bf572-96cd-4bf4-b058-bd91e83b1561"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dataverseコネクタ／5000件超 ページ番号",
+                "type": "integer",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "Dataverseコネクタ／5000件超_件数を初期化する": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "63bb28d1-8a07-448e-a1dd-efe20afc7196"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dataverseコネクタ／5000件超 件数",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "Dataverseコネクタ／100k件超_ページ番号を初期化する": {
+          "runAfter": {},
+          "metadata": {
+            "operationMetadataId": "63bb28d1-8a07-448e-a1dd-efe20afc7196"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dataverseコネクタ／100k件超 ページ番号",
+                "type": "integer",
+                "value": 1
+              }
+            ]
+          }
+        },
+        "Dataverseコネクタ／100k件超_ページングCookieを初期化する": {
+          "runAfter": {
+            "Dataverseコネクタ／100k件超_ページ番号を初期化する": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "63bb28d1-8a07-448e-a1dd-efe20afc7196"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dataverseコネクタ／100k件超 ページングCookie",
+                "type": "string"
+              }
+            ]
+          }
+        },
+        "Dataverseコネクタ／100k件超_アイテム数を初期化する": {
+          "runAfter": {
+            "Dataverseコネクタ／100k件超_ページングCookieを初期化する": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "63bb28d1-8a07-448e-a1dd-efe20afc7196"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dataverseコネクタ／100k件超 アイテム数",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          }
+        },
+        "Dataverseコネクタ／100k件超_MoreRecordsを初期化する": {
+          "runAfter": {
+            "Dataverseコネクタ／100k件超_アイテム数を初期化する": [
+              "Succeeded"
+            ]
+          },
+          "metadata": {
+            "operationMetadataId": "63bb28d1-8a07-448e-a1dd-efe20afc7196"
+          },
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "Dataverseコネクタ／100k件超 MoreRecords",
+                "type": "boolean",
+                "value": false
+              }
+            ]
+          }
+        },
+        "主な処理": {
+          "type": "Scope",
+          "actions": {
+            "Dataverseコネクタ／5000件以下": {
+              "actions": {
+                "Dataverseコネクタ／5000件以下_行を一覧にする": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "5992eef6-936a-4482-890e-6ee9c36deefb"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "ya_members",
+                      "$select": "ya_memberid",
+                      "$filter": "createdon ne null"
+                    },
+                    "host": {
+                      "connectionName": "shared_commondataserviceforapps-1",
+                      "operationId": "ListRecords",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                },
+                "Dataverseコネクタ／5000件以下_件数": {
+                  "runAfter": {
+                    "Dataverseコネクタ／5000件以下_行を一覧にする": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "98856b5b-3cfc-4542-9859-34540e756a57"
+                  },
+                  "type": "Compose",
+                  "inputs": "@length(outputs('Dataverseコネクタ／5000件以下_行を一覧にする')?['body/value'])",
+                  "description": "length(outputs('Dataverseコネクタ／5000件以下_行を一覧にする')?['body/value'])"
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "617499e6-b917-4e9d-ba62-7d4fa5f73602"
+              },
+              "type": "Scope"
+            },
+            "Dataverseコネクタ／5000件超": {
+              "actions": {
+                "Dataverseコネクタ／5000件超_件数": {
+                  "runAfter": {
+                    "Do_until": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c013eeb2-4399-40ad-91b6-5875273ac037"
+                  },
+                  "type": "Compose",
+                  "inputs": "@variables('Dataverseコネクタ／5000件超 件数')"
+                },
+                "Do_until": {
+                  "actions": {
+                    "Dataverseコネクタ／5000件超_行を一覧にする": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "f9e9aa85-2de6-4913-8528-7442583448e2"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "ya_members",
+                          "fetchXml": "<fetch\n   page=\"@{variables('Dataverseコネクタ／5000件超 ページ番号')}\">\n   <entity name=\"ya_member\">\n    <attribute name=\"ya_memberid\"/>\n   </entity>\n</fetch>"
+                        },
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps-1",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "runtimeConfiguration": {
+                        "paginationPolicy": {
+                          "minimumItemCount": 100000
+                        }
+                      }
+                    },
+                    "Dataverseコネクタ／5000件超_ページ番号の値を増やす": {
+                      "runAfter": {
+                        "Dataverseコネクタ／5000件超_行を一覧にする": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "4b9ab8dc-60f0-443f-83f0-c0be5ac61cf2"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "Dataverseコネクタ／5000件超 ページ番号",
+                        "value": 1
+                      }
+                    },
+                    "Dataverseコネクタ／5000件超_データ件数の設定": {
+                      "runAfter": {
+                        "Dataverseコネクタ／5000件超_ページ番号の値を増やす": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "8599fed4-ef65-429d-b17e-0542df71e690"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Dataverseコネクタ／5000件超 データ件数",
+                        "value": "@length(outputs('Dataverseコネクタ／5000件超_行を一覧にする')?['body/value'])"
+                      },
+                      "description": "length(outputs('Dataverseコネクタ／5000件超_行を一覧にする')?['body/value'])"
+                    },
+                    "Dataverseコネクタ／5000件超_件数の値を増やす": {
+                      "runAfter": {
+                        "Dataverseコネクタ／5000件超_データ件数の設定": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "dcfc3946-8dcb-4a95-9121-0fcaacdc4e24"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "Dataverseコネクタ／5000件超 件数",
+                        "value": "@length(outputs('Dataverseコネクタ／5000件超_行を一覧にする')?['body/value'])"
+                      },
+                      "description": "length(outputs('Dataverseコネクタ／5000件超_行を一覧にする')?['body/value'])"
+                    },
+                    "読み取りに失敗したら繰り返しを抜ける_Do_until": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Dataverseコネクタ／5000件超 データ件数",
+                        "value": 0
+                      },
+                      "runAfter": {
+                        "Dataverseコネクタ／5000件超_行を一覧にする": [
+                          "Failed",
+                          "TimedOut"
+                        ]
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "expression": "@equals(variables('Dataverseコネクタ／5000件超 データ件数'), 0)",
+                  "limit": {
+                    "count": 60,
+                    "timeout": "PT1H"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "8652fe4b-0b81-42a4-bbe7-f64e51a2b33c"
+                  },
+                  "type": "Until"
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "29d96673-d40d-41df-bced-6689d5627974"
+              },
+              "type": "Scope",
+              "description": "5kから100k"
+            },
+            "Dataverse_Web_API／5000件以下": {
+              "actions": {
+                "Dataverse_Web_API／5000件以下_HTTP要求を呼び出します": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "22f0c2db-7910-4931-94f9-c8e930c805e8"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_webcontents_1",
+                      "operationId": "InvokeHttp",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_webcontents"
+                    },
+                    "parameters": {
+                      "request/method": "GET",
+                      "request/url": "@{parameters('環境の URL (ya_CountRecordsEnvironmentUrl)')}/api/data/v9.2/ya_members/?$select=ya_memberid&$count=true",
+                      "request/headers": {
+                        "Prefer": "odata.include-annotations=\"Microsoft.Dynamics.CRM.totalrecordcount,Microsoft.Dynamics.CRM.totalrecordcountlimitexceeded\""
+                      }
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  },
+                  "description": "@{parameters('環境の URL (ya_CountRecordsEnvironmentUrl)')}"
+                },
+                "Dataverse_Web_API／5000件以下_JSONの解析": {
+                  "runAfter": {
+                    "Dataverse_Web_API／5000件以下_HTTP要求を呼び出します": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "53368f41-0d2a-40f4-99d7-9779811ddbad"
+                  },
+                  "type": "ParseJson",
+                  "inputs": {
+                    "content": "@body('Dataverse_Web_API／5000件以下_HTTP要求を呼び出します')",
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "@@odata.context": {
+                          "type": "string"
+                        },
+                        "@@odata.count": {
+                          "type": "integer"
+                        },
+                        "@@Microsoft.Dynamics.CRM.totalrecordcount": {
+                          "type": "integer"
+                        },
+                        "@@Microsoft.Dynamics.CRM.totalrecordcountlimitexceeded": {
+                          "type": "boolean"
+                        },
+                        "value": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "@@odata.etag": {
+                                "type": "string"
+                              },
+                              "ya_memberid": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "@@odata.etag",
+                              "ya_memberid"
+                            ]
+                          }
+                        },
+                        "@@odata.nextLink": {
+                          "type": "string"
+                        }
+                      }
+                    }
+                  }
+                },
+                "Dataverse_Web_API／5000件以下_件数": {
+                  "runAfter": {
+                    "Dataverse_Web_API／5000件以下_JSONの解析": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c05a5a06-51e4-41b6-8717-6bd05b0e5519"
+                  },
+                  "type": "Compose",
+                  "inputs": "@{body('Dataverse_Web_API／5000件以下_JSONの解析')?['@odata.count']} @{body('Dataverse_Web_API／5000件以下_JSONの解析')?['@Microsoft.Dynamics.CRM.totalrecordcount']} @{body('Dataverse_Web_API／5000件以下_JSONの解析')?['@Microsoft.Dynamics.CRM.totalrecordcountlimitexceeded']}",
+                  "description": "length(outputs('Dataverseコネクタ／5000件以下_行を一覧にする')?['body/value'])"
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "2133e693-96f5-42c5-846d-37e8e64ebd04"
+              },
+              "type": "Scope"
+            },
+            "Dataverse_Unbound／5000件超": {
+              "actions": {
+                "Dataverse_Unbound／5000件超_HTTP要求を呼び出します": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "03355d1f-e5f5-428a-b0af-ca5a6cc6c751"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_webcontents_1",
+                      "operationId": "InvokeHttp",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_webcontents"
+                    },
+                    "parameters": {
+                      "request/method": "GET",
+                      "request/url": "@{parameters('環境の URL (ya_CountRecordsEnvironmentUrl)')}/api/data/v9.2/RetrieveTotalRecordCount(EntityNames=[\"ya_member\"])"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  },
+                  "description": "@{parameters('環境の URL (ya_CountRecordsEnvironmentUrl)')}"
+                },
+                "Dataverse_Unbound／5000件超_JSONの解析": {
+                  "runAfter": {
+                    "Dataverse_Unbound／5000件超_HTTP要求を呼び出します": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "89bce07e-3271-4fb5-a935-2c5e3b2c5496"
+                  },
+                  "type": "ParseJson",
+                  "inputs": {
+                    "content": "@body('Dataverse_Unbound／5000件超_HTTP要求を呼び出します')",
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "@@odata.context": {
+                          "type": "string"
+                        },
+                        "EntityRecordCountCollection": {
+                          "type": "object",
+                          "properties": {
+                            "Count": {
+                              "type": "integer"
+                            },
+                            "IsReadOnly": {
+                              "type": "boolean"
+                            },
+                            "Keys": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "Values": {
+                              "type": "array",
+                              "items": {
+                                "type": "integer"
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "Dataverse_Unbound／5000件超_件数": {
+                  "runAfter": {
+                    "Dataverse_Unbound／5000件超_JSONの解析": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "a7442a68-fa15-4746-8367-ed6a127d0b2a"
+                  },
+                  "type": "Compose",
+                  "inputs": "@body('Dataverse_Unbound／5000件超_JSONの解析')?['EntityRecordCountCollection']?['Values']",
+                  "description": "body('Dataverse_Web_API／5000件超_JSONの解析')?['value'][0]['count']"
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "f6222d16-00bf-4d56-97fc-2357972ca665"
+              },
+              "type": "Scope"
+            },
+            "Dataverse_Web_API／5000件超": {
+              "actions": {
+                "Dataverse_Web_API／5000件超_HTTP要求を呼び出します": {
+                  "runAfter": {},
+                  "metadata": {
+                    "operationMetadataId": "6fc63058-5b46-4822-ad1a-0054c139a0d9"
+                  },
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "host": {
+                      "connectionName": "shared_webcontents_1",
+                      "operationId": "InvokeHttp",
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_webcontents"
+                    },
+                    "parameters": {
+                      "request/method": "GET",
+                      "request/url": "@{parameters('環境の URL (ya_CountRecordsEnvironmentUrl)')}/api/data/v9.2/ya_members/?fetchXml=@{encodeUriComponent('<fetch version=\"1.0\" mapping=\"logical\" aggregate=\"true\"><entity name=\"ya_member\"><attribute name=\"ya_memberid\" aggregate=\"count\" alias=\"count\" /></entity></fetch>')}"
+                    },
+                    "authentication": {
+                      "type": "Raw",
+                      "value": "@json(decodeBase64(triggerOutputs().headers['X-MS-APIM-Tokens']))['$ConnectionKey']"
+                    }
+                  },
+                  "description": "@{parameters('環境の URL (ya_CountRecordsEnvironmentUrl)')} encodeUriComponent('<fetch version=\"1.0\" mapping=\"logical\" aggregate=\"true\"><entity name=\"ya_member\"><attribute name=\"ya_memberid\" aggregate=\"count\" alias=\"count\" /></entity></fetch>')"
+                },
+                "Dataverse_Web_API／5000件超_JSONの解析": {
+                  "runAfter": {
+                    "Dataverse_Web_API／5000件超_HTTP要求を呼び出します": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "47da81c8-6073-42b9-aa23-e01c3d46e2a1"
+                  },
+                  "type": "ParseJson",
+                  "inputs": {
+                    "content": "@body('Dataverse_Web_API／5000件超_HTTP要求を呼び出します')",
+                    "schema": {
+                      "type": "object",
+                      "properties": {
+                        "@@odata.context": {
+                          "type": "string"
+                        },
+                        "value": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "count": {
+                                "type": "integer"
+                              }
+                            },
+                            "required": [
+                              "count"
+                            ]
+                          }
+                        }
+                      }
+                    }
+                  }
+                },
+                "Dataverse_Web_API／5000件超_件数": {
+                  "runAfter": {
+                    "Dataverse_Web_API／5000件超_JSONの解析": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "adb77117-0eee-4ee1-9282-415aa8744b0e"
+                  },
+                  "type": "Compose",
+                  "inputs": "@body('Dataverse_Web_API／5000件超_JSONの解析')?['value'][0]['count']",
+                  "description": "body('Dataverse_Web_API／5000件超_JSONの解析')?['value'][0]['count']"
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "3f9b191e-1c6d-4116-ae70-a31ec6329f0a"
+              },
+              "type": "Scope",
+              "description": "5kから50k"
+            },
+            "Dataverseコネクタ／100k件超": {
+              "actions": {
+                "Do_until_1": {
+                  "actions": {
+                    "Dataverseコネクタ／100k件超_行を一覧にする": {
+                      "runAfter": {},
+                      "metadata": {
+                        "operationMetadataId": "f924514e-2319-4e9e-8311-1aaa8195afc5"
+                      },
+                      "type": "OpenApiConnection",
+                      "inputs": {
+                        "parameters": {
+                          "entityName": "ya_members",
+                          "fetchXml": "<fetch page=\"@{variables('Dataverseコネクタ／100k件超 ページ番号')}\" @{variables('Dataverseコネクタ／100k件超 ページングCookie')}>\n <entity name='ya_member'>\n  <all-attributes/>\n </entity>\n</fetch>"
+                        },
+                        "host": {
+                          "connectionName": "shared_commondataserviceforapps-1",
+                          "operationId": "ListRecords",
+                          "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps"
+                        },
+                        "authentication": "@parameters('$authentication')"
+                      },
+                      "description": "<fetch page=\"@{variables('Dataverseコネクタ／100k件超 ページ番号')}\" @{variables('Dataverseコネクタ／100k件超 ページングCookie')}>\n <entity name='ya_member'>\n  <all-attributes/>\n </entity>\n</fetch>"
+                    },
+                    "Dataverseコネクタ／100k件超_変数MoreRecordsの設定": {
+                      "runAfter": {
+                        "Dataverseコネクタ／100k件超_行を一覧にする": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "1d5a5877-f05d-4a7a-9300-b62f64315704"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Dataverseコネクタ／100k件超 MoreRecords",
+                        "value": "@if(empty(string(outputs('Dataverseコネクタ／100k件超_行を一覧にする')?['body']?['@Microsoft.Dynamics.CRM.morerecords'])), false, outputs('Dataverseコネクタ／100k件超_行を一覧にする')?['body']?['@Microsoft.Dynamics.CRM.morerecords'])"
+                      },
+                      "description": "if(empty(string(outputs('Dataverseコネクタ／100k件超_行を一覧にする')?['body']?['@Microsoft.Dynamics.CRM.morerecords'])), false, outputs('Dataverseコネクタ／100k件超_行を一覧にする')?['body']?['@Microsoft.Dynamics.CRM.morerecords'])"
+                    },
+                    "Dataverseコネクタ／100k件超_変数ページングCookieの設定": {
+                      "runAfter": {
+                        "Dataverseコネクタ／100k件超_変数MoreRecordsの設定": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "778b6876-fe14-48a7-a3c3-f36514f03465"
+                      },
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Dataverseコネクタ／100k件超 ページングCookie",
+                        "value": "paging-cookie=\"@{if(\r\n  empty(\r\n    outputs('Dataverseコネクタ／100k件超_行を一覧にする')?['body']?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie']\r\n  ),\r\n  '',\r\n  replace(\r\n    replace(\r\n      replace(\r\n        decodeUriComponent(\r\n          decodeUriComponent(\r\n            first(\r\n              split(\r\n                last(\r\n                  split(\r\n                    outputs('Dataverseコネクタ／100k件超_行を一覧にする')?['body']?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie'],\r\n                    'pagingcookie=\"'\r\n                  )\r\n                ),\r\n                '\" '\r\n              )\r\n            )\r\n          )\r\n        ),\r\n        '<',\r\n        '&lt;'\r\n      ),\r\n      '>',\r\n      '&gt;'\r\n    ),\r\n    '\"',\r\n    '&quot;'\r\n  )\r\n)}\""
+                      }
+                    },
+                    "Dataverseコネクタ／100k件超_変数ページ番号の値を増やす": {
+                      "runAfter": {
+                        "Dataverseコネクタ／100k件超_変数ページングCookieの設定": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "f805c205-61d0-48b5-9fe9-8d06450b1de8"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "Dataverseコネクタ／100k件超 ページ番号",
+                        "value": 1
+                      }
+                    },
+                    "Dataverseコネクタ／100k件超_変数アイテム数の値を増やす": {
+                      "runAfter": {
+                        "Dataverseコネクタ／100k件超_変数ページ番号の値を増やす": [
+                          "Succeeded"
+                        ]
+                      },
+                      "metadata": {
+                        "operationMetadataId": "94433f8c-0a31-4f15-9b5e-2ca7073e581f"
+                      },
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "Dataverseコネクタ／100k件超 アイテム数",
+                        "value": "@length(outputs('Dataverseコネクタ／100k件超_行を一覧にする')?['body/value'])"
+                      },
+                      "description": "length(outputs('Dataverseコネクタ／100k件超_行を一覧にする')?['body/value'])"
+                    },
+                    "読み取りに失敗したら繰り返しを抜ける_Do_until_1": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "Dataverseコネクタ／100k件超 MoreRecords",
+                        "value": false
+                      },
+                      "runAfter": {
+                        "Dataverseコネクタ／100k件超_行を一覧にする": [
+                          "Failed",
+                          "TimedOut"
+                        ]
+                      }
+                    }
+                  },
+                  "runAfter": {},
+                  "expression": "@equals(variables('Dataverseコネクタ／100k件超 MoreRecords'),false)",
+                  "limit": {
+                    "count": 200,
+                    "timeout": "PT24H"
+                  },
+                  "metadata": {
+                    "operationMetadataId": "2ddaf38c-e261-44ee-9ac8-92ca9c30ae3e"
+                  },
+                  "type": "Until",
+                  "description": "variables('Dataverseコネクタ／100k件超 MoreRecords')"
+                },
+                "Dataverseコネクタ／100k件超_件数": {
+                  "runAfter": {
+                    "Do_until_1": [
+                      "Succeeded"
+                    ]
+                  },
+                  "metadata": {
+                    "operationMetadataId": "c013eeb2-4399-40ad-91b6-5875273ac037"
+                  },
+                  "type": "Compose",
+                  "inputs": "@variables('Dataverseコネクタ／100k件超 アイテム数')"
+                }
+              },
+              "runAfter": {},
+              "metadata": {
+                "operationMetadataId": "6abd1f39-86dd-447c-bed6-bf1867e87b2f"
+              },
+              "type": "Scope"
+            }
+          },
+          "runAfter": {
+            "Dataverseコネクタ／5000件超_データ件数を初期化する": [
+              "Succeeded"
+            ],
+            "Dataverseコネクタ／100k件超_MoreRecordsを初期化する": [
+              "Succeeded"
+            ]
+          }
+        },
+        "失敗を知らせる": {
+          "type": "Scope",
+          "actions": {
+            "通知先があるか": {
+              "type": "If",
+              "expression": {
+                "contains": [
+                  "@parameters('失敗の通知先 (ya_CountRecordsNotifyTo)')",
+                  "@"
+                ]
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {}
+              },
+              "actions": {
+                "失敗をメールで知らせる": {
+                  "type": "OpenApiConnection",
+                  "runAfter": {},
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                      "operationId": "SendEmailV2",
+                      "connectionName": "shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@parameters('失敗の通知先 (ya_CountRecordsNotifyTo)')",
+                      "emailMessage/Subject": "フローが失敗しました: @{workflow()?['tags']?['flowDisplayName']}",
+                      "emailMessage/Body": "<p>フロー「@{workflow()?['tags']?['flowDisplayName']}」が失敗しました。</p><p><a href=\"@{concat('https://make.powerautomate.com/environments/', workflow()?['tags']?['environmentName'], '/flows/', workflow()?['name'], '/runs/', workflow()?['run']?['name'])}\">実行の履歴を開く</a></p>",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "主な処理": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        },
+        "失敗として終了する": {
+          "type": "Terminate",
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": {
+              "code": "MainScopeFailed",
+              "message": "主な処理が失敗しました。スコープ「主な処理」の中の、失敗したアクションを確認してください。"
+            }
+          },
+          "runAfter": {
+            "失敗を知らせる": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      }
+    },
+    "templateName": ""
+  },
+  "schemaVersion": "1.0.0.0"
+}
