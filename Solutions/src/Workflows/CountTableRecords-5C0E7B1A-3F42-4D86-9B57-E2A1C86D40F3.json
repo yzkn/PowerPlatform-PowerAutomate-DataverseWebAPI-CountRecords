@@ -1,0 +1,459 @@
+{
+  "properties": {
+    "connectionReferences": {
+      "shared_commondataserviceforapps-1": {
+        "api": {
+          "name": "shared_commondataserviceforapps"
+        },
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedcommondataserviceforapps_8800f"
+        },
+        "runtimeSource": "embedded"
+      },
+      "shared_office365": {
+        "runtimeSource": "embedded",
+        "connection": {
+          "connectionReferenceLogicalName": "ya_sharedoffice365_countrecords"
+        },
+        "api": {
+          "name": "shared_office365"
+        }
+      }
+    },
+    "definition": {
+      "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+      "contentVersion": "1.0.0.0",
+      "parameters": {
+        "$authentication": {
+          "defaultValue": {},
+          "type": "SecureObject"
+        },
+        "$connections": {
+          "defaultValue": {},
+          "type": "Object"
+        },
+        "失敗の通知先 (ya_CountRecordsNotifyTo)": {
+          "defaultValue": "-",
+          "type": "String",
+          "metadata": {
+            "schemaName": "ya_CountRecordsNotifyTo",
+            "description": "失敗を知らせるメールの宛先。@ を含まない値なら送らない"
+          }
+        }
+      },
+      "triggers": {
+        "manual": {
+          "type": "Request",
+          "kind": "Button",
+          "inputs": {
+            "schema": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "title": "EntitySetName",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "テーブルのエンティティ セット名 (例: ya_members)",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_1": {
+                  "title": "LogicalName",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "テーブルの論理名 (例: ya_member)",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_2": {
+                  "title": "PrimaryKey",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "主キーの列の論理名 (例: ya_memberid)",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "text_3": {
+                  "title": "Filter",
+                  "type": "string",
+                  "x-ms-dynamically-added": true,
+                  "description": "数える行の条件。FetchXML の <filter> 要素。空ならすべての行",
+                  "x-ms-content-hint": "TEXT"
+                },
+                "number": {
+                  "title": "PageSize",
+                  "type": "number",
+                  "x-ms-dynamically-added": true,
+                  "description": "1 ページの行数 (1 から 5000)。空なら 5000",
+                  "x-ms-content-hint": "NUMBER"
+                }
+              },
+              "required": [
+                "text",
+                "text_1",
+                "text_2"
+              ]
+            }
+          }
+        }
+      },
+      "actions": {
+        "件数を初期化する": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "件数",
+                "type": "integer",
+                "value": 0
+              }
+            ]
+          },
+          "runAfter": {
+            "開始の時刻": [
+              "Succeeded"
+            ]
+          }
+        },
+        "ページ番号を初期化する": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "ページ番号",
+                "type": "integer",
+                "value": 1
+              }
+            ]
+          },
+          "runAfter": {
+            "件数を初期化する": [
+              "Succeeded"
+            ]
+          }
+        },
+        "続きがあるかを初期化する": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "続きがあるか",
+                "type": "boolean",
+                "value": true
+              }
+            ]
+          },
+          "runAfter": {
+            "ページ番号を初期化する": [
+              "Succeeded"
+            ]
+          }
+        },
+        "ページングCookieを初期化する": {
+          "type": "InitializeVariable",
+          "inputs": {
+            "variables": [
+              {
+                "name": "ページングCookie",
+                "type": "string",
+                "value": ""
+              }
+            ]
+          },
+          "runAfter": {
+            "続きがあるかを初期化する": [
+              "Succeeded"
+            ]
+          }
+        },
+        "主な処理": {
+          "type": "Scope",
+          "runAfter": {
+            "ページングCookieを初期化する": [
+              "Succeeded"
+            ]
+          },
+          "actions": {
+            "1_ページの行数": {
+              "type": "Compose",
+              "inputs": "@max(1, min(5000, if(empty(string(triggerBody()?['number'])), 5000, int(triggerBody()?['number']))))",
+              "runAfter": {}
+            },
+            "最後のページまで数える": {
+              "type": "Until",
+              "expression": "@equals(variables('続きがあるか'), false)",
+              "limit": {
+                "count": 2000,
+                "timeout": "PT1H"
+              },
+              "runAfter": {
+                "1_ページの行数": [
+                  "Succeeded"
+                ]
+              },
+              "actions": {
+                "1_ページ分の行を一覧にする": {
+                  "type": "OpenApiConnection",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "@triggerBody()['text']",
+                      "fetchXml": "<fetch count=\"@{outputs('1_ページの行数')}\" page=\"@{variables('ページ番号')}\" @{variables('ページングCookie')}><entity name=\"@{triggerBody()['text_1']}\"><attribute name=\"@{triggerBody()['text_2']}\" /><order attribute=\"@{triggerBody()['text_2']}\" />@{coalesce(triggerBody()?['text_3'], '')}</entity></fetch>"
+                    },
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_commondataserviceforapps",
+                      "operationId": "ListRecords",
+                      "connectionName": "shared_commondataserviceforapps-1"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  },
+                  "runAfter": {}
+                },
+                "件数に加える": {
+                  "type": "IncrementVariable",
+                  "inputs": {
+                    "name": "件数",
+                    "value": "@length(outputs('1_ページ分の行を一覧にする')?['body/value'])"
+                  },
+                  "runAfter": {
+                    "1_ページ分の行を一覧にする": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "続きがあるかを設定する": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "続きがあるか",
+                    "value": "@equals(toLower(string(outputs('1_ページ分の行を一覧にする')?['body']?['@Microsoft.Dynamics.CRM.morerecords'])), 'true')"
+                  },
+                  "runAfter": {
+                    "件数に加える": [
+                      "Succeeded"
+                    ]
+                  }
+                },
+                "続きがあれば次のページへ": {
+                  "type": "If",
+                  "expression": {
+                    "equals": [
+                      "@variables('続きがあるか')",
+                      true
+                    ]
+                  },
+                  "runAfter": {
+                    "続きがあるかを設定する": [
+                      "Succeeded"
+                    ]
+                  },
+                  "else": {
+                    "actions": {}
+                  },
+                  "actions": {
+                    "ページングCookieを設定する": {
+                      "type": "SetVariable",
+                      "inputs": {
+                        "name": "ページングCookie",
+                        "value": "paging-cookie=\"@{replace(replace(replace(decodeUriComponent(decodeUriComponent(first(split(last(split(outputs('1_ページ分の行を一覧にする')?['body']?['@Microsoft.Dynamics.CRM.fetchxmlpagingcookie'],'pagingcookie=\"')),'\" ')))),'<','&lt;'),'>','&gt;'),'\"','&quot;')}\""
+                      },
+                      "runAfter": {}
+                    },
+                    "ページ番号を増やす": {
+                      "type": "IncrementVariable",
+                      "inputs": {
+                        "name": "ページ番号",
+                        "value": 1
+                      },
+                      "runAfter": {
+                        "ページングCookieを設定する": [
+                          "Succeeded"
+                        ]
+                      }
+                    }
+                  }
+                },
+                "読み取りに失敗したら繰り返しを抜ける_最後のページまで数える": {
+                  "type": "SetVariable",
+                  "inputs": {
+                    "name": "続きがあるか",
+                    "value": false
+                  },
+                  "runAfter": {
+                    "1_ページ分の行を一覧にする": [
+                      "Failed",
+                      "TimedOut"
+                    ]
+                  }
+                }
+              }
+            }
+          }
+        },
+        "開始の時刻": {
+          "type": "Compose",
+          "inputs": "@utcNow()",
+          "runAfter": {}
+        },
+        "結果を応答する": {
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "title": "status",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "count": {
+                  "title": "count",
+                  "x-ms-dynamically-added": true,
+                  "type": "number"
+                },
+                "pages": {
+                  "title": "pages",
+                  "x-ms-dynamically-added": true,
+                  "type": "number"
+                },
+                "seconds": {
+                  "title": "seconds",
+                  "x-ms-dynamically-added": true,
+                  "type": "number"
+                },
+                "message": {
+                  "title": "message",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            },
+            "body": {
+              "status": "@if(variables('続きがあるか'), 'incomplete', 'ok')",
+              "count": "@variables('件数')",
+              "pages": "@variables('ページ番号')",
+              "seconds": "@div(sub(ticks(utcNow()), ticks(outputs('開始の時刻'))), 10000000)",
+              "message": "@if(variables('続きがあるか'), '繰り返しの上限 (2,000 ページか 1 時間) に達したため、途中までの件数です。', '')"
+            }
+          },
+          "runAfter": {
+            "主な処理": [
+              "Succeeded"
+            ]
+          }
+        },
+        "失敗を知らせる": {
+          "type": "Scope",
+          "actions": {
+            "通知先があるか": {
+              "type": "If",
+              "expression": {
+                "contains": [
+                  "@parameters('失敗の通知先 (ya_CountRecordsNotifyTo)')",
+                  "@"
+                ]
+              },
+              "runAfter": {},
+              "else": {
+                "actions": {}
+              },
+              "actions": {
+                "失敗をメールで知らせる": {
+                  "type": "OpenApiConnection",
+                  "runAfter": {},
+                  "inputs": {
+                    "host": {
+                      "apiId": "/providers/Microsoft.PowerApps/apis/shared_office365",
+                      "operationId": "SendEmailV2",
+                      "connectionName": "shared_office365"
+                    },
+                    "parameters": {
+                      "emailMessage/To": "@parameters('失敗の通知先 (ya_CountRecordsNotifyTo)')",
+                      "emailMessage/Subject": "フローが失敗しました: @{workflow()?['tags']?['flowDisplayName']}",
+                      "emailMessage/Body": "<p>フロー「@{workflow()?['tags']?['flowDisplayName']}」が失敗しました。</p><p><a href=\"@{concat('https://make.powerautomate.com/environments/', workflow()?['tags']?['environmentName'], '/flows/', workflow()?['name'], '/runs/', workflow()?['run']?['name'])}\">実行の履歴を開く</a></p>",
+                      "emailMessage/Importance": "Normal"
+                    },
+                    "authentication": "@parameters('$authentication')"
+                  }
+                }
+              }
+            }
+          },
+          "runAfter": {
+            "主な処理": [
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        },
+        "失敗を応答する": {
+          "type": "Response",
+          "kind": "PowerApp",
+          "inputs": {
+            "statusCode": 200,
+            "schema": {
+              "type": "object",
+              "properties": {
+                "status": {
+                  "title": "status",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                },
+                "count": {
+                  "title": "count",
+                  "x-ms-dynamically-added": true,
+                  "type": "number"
+                },
+                "pages": {
+                  "title": "pages",
+                  "x-ms-dynamically-added": true,
+                  "type": "number"
+                },
+                "seconds": {
+                  "title": "seconds",
+                  "x-ms-dynamically-added": true,
+                  "type": "number"
+                },
+                "message": {
+                  "title": "message",
+                  "x-ms-dynamically-added": true,
+                  "type": "string"
+                }
+              }
+            },
+            "body": {
+              "status": "error",
+              "count": "@variables('件数')",
+              "pages": "@variables('ページ番号')",
+              "seconds": "@div(sub(ticks(utcNow()), ticks(outputs('開始の時刻'))), 10000000)",
+              "message": "件数を数えられませんでした。テーブル名、主キー、条件を確認してください。count は途中までの件数です。"
+            }
+          },
+          "runAfter": {
+            "失敗を知らせる": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        },
+        "失敗として終了する": {
+          "type": "Terminate",
+          "inputs": {
+            "runStatus": "Failed",
+            "runError": {
+              "code": "MainScopeFailed",
+              "message": "主な処理が失敗しました。スコープ「主な処理」の中の、失敗したアクションを確認してください。"
+            }
+          },
+          "runAfter": {
+            "失敗を応答する": [
+              "Succeeded",
+              "Failed",
+              "TimedOut"
+            ]
+          }
+        }
+      }
+    },
+    "templateName": null
+  },
+  "schemaVersion": "1.0.0.0"
+}
